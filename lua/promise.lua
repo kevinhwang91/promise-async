@@ -15,7 +15,7 @@ local REJECTED = 3
 ---@class Promise
 ---@field state PromiseState
 ---@field result any
----@field queue table
+---@field queue? table
 ---@field needHandleRejection? boolean
 ---@field err? PromiseAsyncError
 local Promise = setmetatable({_id = promiseId}, {
@@ -97,13 +97,13 @@ local resolvePromise, rejectPromise
 ---@param promise Promise
 local function handleQueue(promise)
     local queue = promise.queue
-    if #queue == 0 then
+    if not queue then
         return
     end
-    if promise.needHandleRejection and #queue > 0 then
+    if promise.needHandleRejection then
         promise.needHandleRejection = nil
     end
-    promise.queue = {}
+    promise.queue = nil
 
     Promise.loop.nextTick(function()
         local state, result = promise.state, promise.result
@@ -221,7 +221,9 @@ rejectPromise = function(promise, reason)
     if rawequal(reason, nilError) then
         reason = nil
     end
-    handleRejection(promise)
+    if not promise.queue then
+        handleRejection(promise)
+    end
     transition(promise, reason, REJECTED)
 end
 
@@ -263,7 +265,7 @@ function Promise:new(executor)
     local o = self == Promise and setmetatable({}, self) or self
     o.state = PENDING
     o.result = nil
-    o.queue = {}
+    o.queue = nil
     o.needHandleRejection = nil
 
     if executor ~= noop then
@@ -274,6 +276,7 @@ end
 
 function Promise:thenCall(onFulfilled, onRejected)
     local o = self.new(Promise, noop)
+    self.queue = self.queue or {}
     table.insert(self.queue, {o, onFulfilled, onRejected})
     if self.state ~= PENDING then
         handleQueue(self)

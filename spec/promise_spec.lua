@@ -10,6 +10,23 @@ local sentinel3  = {sentinel = 'sentinel3'}
 local other      = {other = 'other'}
 
 describe('Extend Promise A+.', function()
+    it('checks only unobserved rejections at idle', function()
+        local observed, _, reject = helpers.deferredPromise()
+        observed:catch(function() end)
+        local unobserved, _, rejectOther = helpers.deferredPromise()
+        local loop = promise.loop
+        local nextIdle = loop.nextIdle
+        local checks = {}
+        loop.nextIdle = function(cb) table.insert(checks, cb) end
+        reject(dummy)
+        rejectOther(other)
+        loop.nextIdle = nextIdle
+        assert.equal(1, #checks)
+        assert.has_error(checks[1])
+        unobserved:catch(function() done() end)
+        assert.True(wait())
+    end)
+
     describe('Promise.resolve', function()
         for _, field in ipairs({'_id', 'thenCall'}) do
             it('rejects when reading ' .. field .. ' throws', function()
