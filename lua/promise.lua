@@ -391,23 +391,50 @@ function Promise.allSettled(values)
     end)
 end
 
+local AggregateError = {}
+
+function AggregateError:__tostring()
+    return self.name .. ': ' .. self.message
+end
+
 function Promise.any(values)
     utils.assertType(values, 'table')
     return Promise:new(function(resolve, reject)
-        local remaining = 1
-        local function onRejected()
-            remaining = remaining - 1
-            if remaining == 0 then
-                reject('AggregateError: All promises were rejected')
-            end
+        local errors, keys = {}, {}
+        local remaining = 0
+
+        local function rejectAll()
+            reject(setmetatable({
+                name = 'AggregateError',
+                message = 'All promises were rejected',
+                errors = errors,
+                keys = keys
+            }, AggregateError))
         end
 
-        for _, p in pairs(values) do
-            remaining = remaining + 1
-            Promise.resolve(p):thenCall(resolve, onRejected)
+        local function onFulfilled(value)
+            -- Pending inputs may keep their handlers alive after a winner.
+            errors, keys = nil, nil
+            resolve(value)
         end
-        -- Remove the initial count, rejecting immediately for empty input.
-        onRejected()
+
+        for key, p in pairs(values) do
+            remaining = remaining + 1
+            keys[remaining] = key
+            Promise.resolve(p):thenCall(onFulfilled, function(reason)
+                if not errors then
+                    return
+                end
+                errors[key] = reason
+                remaining = remaining - 1
+                if remaining == 0 then
+                    rejectAll()
+                end
+            end)
+        end
+        if remaining == 0 then
+            rejectAll()
+        end
     end)
 end
 

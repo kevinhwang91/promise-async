@@ -65,11 +65,16 @@ function Promise.all(values) end
 ---@return Promise promise A new Promise.
 function Promise.allSettled(values) end
 
----The any function returns a Promise that is fulfilled by the first given Promise to be fulfilled,
----or rejected with an AggregateError containing an table of rejection reasons if all of the
----given Promises are rejected. It resolves all elements of the passed table to Promises as it runs this algorithm.
----@param values table<any, Promise>
----@return Promise promise A new Promise
+---@class AggregateError
+---@field name 'AggregateError'
+---@field message string
+---@field errors table<any, any> Rejection reasons indexed by the original input keys.
+---@field keys any[] All input keys in pairs order, including those with nil reasons.
+
+---Fulfills with the first successful value. Rejects with an AggregateError
+---when every input rejects or the input is empty.
+---@param values table<any, any>
+---@return Promise promise
 function Promise.any(values) end
 
 ---Creates a Promise that is resolved or rejected when any of the provided Promises are resolved

@@ -143,6 +143,32 @@ Promise.try(math.max, 1, 2, 3):thenCall(print) -- prints 3
 Promise.try(function() error('failed') end):catch(print)
 ```
 
+### Promise.any
+
+If every input rejects, `Promise.any` rejects with an `AggregateError` table.
+An empty input rejects immediately with empty `errors` and `keys` tables.
+
+```lua
+local Promise = require('promise')
+Promise.any({
+    primary = Promise.reject('timeout'),
+    backup = Promise.reject(nil)
+}):catch(function(err)
+    print(err.name, err.message)
+    for _, key in ipairs(err.keys) do
+        print(key, err.errors[key])
+    end
+end)
+```
+
+`err.errors` uses the original array indices or dictionary keys, regardless of rejection
+order. `err.keys` lists every key in `pairs` traversal order, including keys whose reasons
+are `nil`. For a dense input array, use `for i = 1, #err.keys do` to read
+`err.errors[i]` in index order.
+
+Earlier versions rejected with a string. Check `err.name == 'AggregateError'` or use
+`tostring(err)` to get the previous text, `AggregateError: All promises were rejected`.
+
 ### async
 
 The environment in `Async.sync` function have been injected some new functions for compatibility or
