@@ -49,7 +49,7 @@ $(HEREROCKS):
 	curl -fsSL $(HEREROCKS_URL) -o $@
 
 $(LUAROCKS): $(HEREROCKS)
-	$(HEREROCKS_ENV) python3 $< $(TARGET_DIR) --$(LUA_VERSION) -r latest
+	$(HEREROCKS_ENV) python3 $< $(TARGET_DIR) --$(LUA_VERSION) --no-readline -r latest
 
 $(BUSTED): $(LUAROCKS)
 	$(HEREROCKS_ACTIVE) && luarocks install busted
