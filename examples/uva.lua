@@ -5,18 +5,22 @@ local uv = require('luv')
 local promise = require('promise')
 local compat = require('promise-async.compat')
 
-local function wrap(name, argc)
+local function wrap(name, argc, callbackIndex)
+    callbackIndex = callbackIndex or argc
     return function(...)
         local argv = {...}
         return promise(function(resolve, reject)
-            argv[argc] = function(err, data)
+            for i = argc, callbackIndex + 1, -1 do
+                argv[i] = argv[i - 1]
+            end
+            argv[callbackIndex] = function(err, data)
                 if err then
                     reject(err)
                 else
                     resolve(data)
                 end
             end
-            uv[name](compat.unpack(argv))
+            uv[name](compat.unpack(argv, 1, argc))
         end)
     end
 end
@@ -53,20 +57,7 @@ M.chown = wrap('fs_chown', 4)
 M.fchown = wrap('fs_fchown', 4)
 M.lchown = wrap('fs_lchown', 4)
 M.copyfile = wrap('fs_copyfile', 4)
-
--- TODO
-M.opendir = function(path, entries)
-    return promise(function(resolve, reject)
-        uv.fs_opendir(path, function(err, data)
-            if err then
-                reject(err)
-            else
-                resolve(data)
-            end
-        end, entries)
-    end)
-end
-
+M.opendir = wrap('fs_opendir', 3, 2)
 M.readdir = wrap('fs_readdir', 2)
 M.closedir = wrap('fs_closedir', 2)
 M.statfs = wrap('fs_statfs', 2)
