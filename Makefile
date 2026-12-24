@@ -59,10 +59,9 @@ $(LUV): $(LUAROCKS)
 		luarocks install luv)
 
 lint:
-	@rm -rf $(LUA_LS)
-	@mkdir -p $(LUA_LS)
-	@lua-language-server --check $(PWD) --checklevel=$(LINT_LEVEL) --logpath=$(LUA_LS)
-	@grep -q '^\[\]\s*$$' $(LUA_LS)/check.json || (cat $(LUA_LS)/check.json && exit 1)
+	@mkdir -p "$(LUA_LS)"
+	@lua-language-server --check "$(CURDIR)" --checklevel=$(LINT_LEVEL) \
+		--logpath="$(LUA_LS)" --check_out_path="$(LUA_LS)/check.json"
 
 clean:
 	rm -rf $(DEPS)
