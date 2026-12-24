@@ -11,6 +11,46 @@ local other      = {other = 'other'}
 
 describe('Extend Promise A+.', function()
     describe('Promise.resolve', function()
+        for _, field in ipairs({'_id', 'thenCall'}) do
+            it('rejects when reading ' .. field .. ' throws', function()
+                local value = setmetatable({}, {
+                    __index = function(_, key)
+                        if key == field then
+                            error(dummy)
+                        end
+                    end
+                })
+                promise.allSettled({
+                    promise.resolve(value),
+                    promise(function(resolve) resolve(value) end),
+                    promise.resolve():thenCall(function() return value end)
+                }):thenCall(function(results)
+                    for i = 1, 3 do
+                        assert.equal('rejected', results[i].status)
+                        assert.equal(dummy, results[i].reason)
+                    end
+                    done()
+                end)
+                assert.True(wait())
+            end)
+        end
+
+        it('ignores reentrant calls while adopting a thenable', function()
+            promise(function(resolve, reject)
+                resolve({
+                    thenCall = function(_, accept)
+                        reject(other)
+                        resolve(other)
+                        accept(dummy)
+                    end
+                })
+            end):thenCall(function(value)
+                assert.equal(dummy, value)
+                done()
+            end)
+            assert.True(wait())
+        end)
+
         describe('Resolving basic values.', function()
             local function testBasicResolve(expectedValue, stringRepresentation)
                 it('The value is ' .. stringRepresentation ..

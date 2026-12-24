@@ -72,19 +72,15 @@ function Promise.isInstance(o, typ)
     return (typ or type(o)) == 'table' and o._id == promiseId
 end
 
----must get `thenCall` field from `o` at one time, can't call repeatedly.
----@param o any
----@param typ? type
----@return function?
-local function getThenable(o, typ)
-    local thenCall
-    if (typ or type(o)) == 'table' then
-        thenCall = o.thenCall
-        if type(thenCall) ~= 'function' then
-            thenCall = nil
-        end
+-- Both lookups can invoke __index. Read thenCall only once.
+local function inspectValue(value, destination)
+    if Promise.isInstance(value) and not destination then
+        return nil, true
     end
-    return thenCall
+    local thenCall = value.thenCall
+    if type(thenCall) == 'function' then
+        return thenCall
+    end
 end
 
 local resolvePromise, rejectPromise
@@ -161,15 +157,15 @@ local function wrapExecutor(promise, executor, self)
         if called then
             return
         end
-        resolvePromise(promise, value)
         called = true
+        resolvePromise(promise, value)
     end
     local reject = function(reason)
         if called then
             return
         end
-        rejectPromise(promise, reason)
         called = true
+        rejectPromise(promise, reason)
     end
 
     local ok, res = xpcall(function()
@@ -217,30 +213,33 @@ rejectPromise = function(promise, reason)
     transition(promise, reason, REJECTED)
 end
 
----@param promise Promise
+---@param promise Promise? Existing destination, or nil for Promise.resolve.
 ---@param value any
+---@return Promise
 resolvePromise = function(promise, value)
-    if promise == value then
+    if promise and rawequal(promise, value) then
         local reason = debug.traceback('TypeError: Chaining cycle detected for promise')
         rejectPromise(promise, reason)
-        return
+        return promise
     end
 
-    local valueType = type(value)
-    if Promise.isInstance(value, valueType) then
-        value:thenCall(function(val)
-            resolvePromise(promise, val)
-        end, function(reason)
-            rejectPromise(promise, reason)
-        end)
-    else
-        local thenCall = getThenable(value, valueType)
-        if thenCall then
-            wrapExecutor(promise, thenCall, value)
-        else
-            transition(promise, value, FULFILLED)
+    local ok, thenCall, instance = true, nil, false
+    if type(value) == 'table' then
+        ok, thenCall, instance = pcall(inspectValue, value, promise)
+        if instance then
+            return value
         end
     end
+
+    promise = promise or Promise:new(noop)
+    if not ok then
+        rejectPromise(promise, thenCall)
+    elseif thenCall then
+        wrapExecutor(promise, thenCall, value)
+    else
+        transition(promise, value, FULFILLED)
+    end
+    return promise
 end
 
 function Promise:new(executor)
@@ -288,20 +287,7 @@ function Promise:finally(onFinally)
 end
 
 function Promise.resolve(value)
-    local typ = type(value)
-    if Promise.isInstance(value, typ) then
-        return value
-    else
-        local o = Promise:new(noop)
-        local thenCall = getThenable(value, typ)
-        if thenCall then
-            wrapExecutor(o, thenCall, value)
-        else
-            o.state = FULFILLED
-            o.result = value
-        end
-        return o
-    end
+    return resolvePromise(nil, value)
 end
 
 function Promise.reject(reason)
