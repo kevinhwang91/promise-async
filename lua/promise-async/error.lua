@@ -38,26 +38,34 @@ function Error.isInstance(o)
     return type(o) == 'table' and o._id == errorId
 end
 
-local what = _G._VERSION:sub(-3) == '5.1' and 'Snl' or 'Slnt'
+local what = _G._VERSION:sub(-3) == '5.1' and 'Snlf' or 'Slntf'
+local useNameWhat = _VERSION ~= 'Lua 5.1' and _VERSION ~= 'Lua 5.2'
 
-local function outputLevelInfo(dInfo)
+-- Scan direct exports once per traceback, without invoking module metamethods.
+local function findExports(names, exports, prefix)
+    for key, fn in next, exports do
+        if type(fn) == 'function' and names[fn] == false and type(key) == 'string' then
+            names[fn] = prefix and (prefix .. '.' .. key) or key
+        end
+    end
+end
+
+local function outputLevelInfo(dInfo, name)
     local seg = {('\t%s:'):format(dInfo.short_src)}
     if dInfo.currentline > 0 then
         table.insert(seg, ('%d:'):format(dInfo.currentline))
     end
-    -- TODO
-    -- lua 5.3 and 5.4 will look up global function and module function before checking 'namewhat'.
-    -- And insert "in namewhat name" if not found
-    if dInfo.namewhat ~= '' then
-        table.insert(seg, (" in function '%s'"):format(dInfo.name))
+    if name then
+        table.insert(seg, (" in function '%s'"):format(name))
+    elseif dInfo.namewhat ~= '' then
+        local kind = useNameWhat and dInfo.namewhat or 'function'
+        table.insert(seg, (" in %s '%s'"):format(kind, dInfo.name))
+    elseif dInfo.what == 'main' then
+        table.insert(seg, ' in main chunk')
+    elseif dInfo.what ~= 'C' then
+        table.insert(seg, (' in function <%s:%d>'):format(dInfo.short_src, dInfo.linedefined))
     else
-        if dInfo.what == 'm' then
-            table.insert(seg, ' in main chunk')
-        elseif dInfo.what ~= 'C' then
-            table.insert(seg, (' in function <%s:%d>'):format(dInfo.short_src, dInfo.linedefined))
-        else
-            table.insert(seg, '?')
-        end
+        table.insert(seg, ' in ?')
     end
     if dInfo.istailcall then
         table.insert(seg, '\n\t(...tail calls...)')
@@ -71,19 +79,34 @@ end
 ---@return PromiseAsyncError
 function Error:buildStack(startLevel, skipShortSrc, doPop)
     local level = startLevel or 1
-    local value
+    local frames, names = {}, {}
     local thread = coroutine.running()
     while true do
         local dInfo = thread and debug.getinfo(thread, level, what) or debug.getinfo(level, what)
         if not dInfo or skipShortSrc == dInfo.short_src then
             break
         end
-        value = outputLevelInfo(dInfo)
+        frames[#frames + 1] = dInfo
+        if dInfo.func then
+            names[dInfo.func] = false
+        end
         level = level + 1
-        self:push(value)
     end
     if doPop then
-        self:pop()
+        frames[#frames] = nil
+    end
+    if #frames == 0 then
+        return self
+    end
+    findExports(names, _G)
+    findExports(names, package.loaded)
+    for key, mod in next, package.loaded do
+        if type(key) == 'string' and type(mod) == 'table' and not rawequal(mod, _G) then
+            findExports(names, mod, key)
+        end
+    end
+    for _, frame in ipairs(frames) do
+        self:push(outputLevelInfo(frame, names[frame.func]))
     end
     return self
 end

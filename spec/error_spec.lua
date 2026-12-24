@@ -31,6 +31,28 @@ describe('Error for Promise and Async.', function()
     end)
 
     describe('Build stacks.', function()
+        it('uses the exported module name even when called through an alias', function()
+            local function alias()
+                local stack = e:new('test'):buildStack(2)
+                return stack.queue[1]
+            end
+            package.loaded.promise_trace_fixture = {run = alias}
+            local line = alias()
+            package.loaded.promise_trace_fixture = nil
+            assert.truthy(line:find("in function 'promise_trace_fixture.run'", 1, true))
+        end)
+
+        it('uses a global name without the _G prefix', function()
+            local function alias()
+                local stack = e:new('test'):buildStack(2)
+                return stack.queue[1]
+            end
+            _G.promise_trace_global = alias
+            local line = alias()
+            _G.promise_trace_global = nil
+            assert.truthy(line:find("in function 'promise_trace_global'", 1, true))
+        end)
+
         describe('Build basic values for top of stack.', function()
             -- keep stack always from tail calls
             local function level3(v)
@@ -53,6 +75,9 @@ describe('Error for Promise and Async.', function()
 	%s:%d: in function 'level3'
 	%s:%d: in function 'level2'
 	%s:%d: in function 'level1']]):format(src, level3Line + 1, src, level2Line + 1, src, level1Line + 1)
+            if _VERSION ~= 'Lua 5.1' and _VERSION ~= 'Lua 5.2' then
+                stackStr = stackStr:gsub('in function', 'in upvalue')
+            end
             local function testBasicTopStack(expectedValue, stringRepresentation)
                 it('The value is ' .. stringRepresentation .. '.', function()
                     local s = level1(expectedValue)
