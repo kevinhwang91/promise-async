@@ -270,19 +270,26 @@ function Promise:catch(onRejected)
 end
 
 function Promise:finally(onFinally)
-    local function wrapFinally()
-        if utils.getCallable(onFinally) then
-            ---@diagnostic disable-next-line: need-check-nil
-            onFinally()
-        end
+    if not utils.getCallable(onFinally) then
+        return self:thenCall()
     end
 
     return self:thenCall(function(value)
-        wrapFinally()
-        return value
+        local cleanup = onFinally()
+        if type(cleanup) ~= 'table' then
+            return value
+        end
+        return Promise.resolve(cleanup):thenCall(function()
+            return value
+        end)
     end, function(reason)
-        wrapFinally()
-        return Promise.reject(reason)
+        local cleanup = onFinally()
+        if type(cleanup) ~= 'table' then
+            return Promise.reject(reason)
+        end
+        return Promise.resolve(cleanup):thenCall(function()
+            return Promise.reject(reason)
+        end)
     end)
 end
 

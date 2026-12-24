@@ -26,8 +26,8 @@ function Promise:thenCall(onFulfilled, onRejected) end
 function Promise:catch(onRejected) end
 
 ---Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected).
----The resolved value cannot be modified from the callback.
----@param onFinally? fun() The callback to execute when the Promise is settled (fulfilled or rejected).
+---Waits for cleanup and preserves the original outcome unless cleanup throws or rejects.
+---@param onFinally? fun(): any The callback may return a Promise or thenable.
 ---@return Promise promise A new Promise.
 function Promise:finally(onFinally) end
 
