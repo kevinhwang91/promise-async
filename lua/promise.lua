@@ -312,6 +312,14 @@ function Promise:finally(onFinally)
     end)
 end
 
+function Promise.withResolvers()
+    local resolve, reject
+    local p = Promise:new(function(onResolve, onReject)
+        resolve, reject = onResolve, onReject
+    end)
+    return p, resolve, reject
+end
+
 function Promise.resolve(value)
     return resolvePromise(nil, value)
 end

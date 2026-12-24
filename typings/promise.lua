@@ -31,6 +31,12 @@ function Promise:catch(onRejected) end
 ---@return Promise promise A new Promise.
 function Promise:finally(onFinally) end
 
+---Creates a pending Promise and returns its settlement functions.
+---@return Promise promise
+---@return fun(value?: any) resolve
+---@return fun(reason?: any) reject
+function Promise.withResolvers() end
+
 ---Creates a new resolved promise for the provided value.
 ---@param value? any A value, or the promise passed as value
 ---@return Promise promise A resolved promise.

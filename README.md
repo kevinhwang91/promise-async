@@ -106,6 +106,7 @@ Summary up the API different from JavaScript.
 | `Promise.then`                                      | `Promise:thenCall`, `then` is language keyword  |
 | `Promise.catch`                                     | `Promise:catch`                                 |
 | `Promise.finally`                                   | `Promise:finally`                               |
+| `Promise.withResolvers`                             | `Promise.withResolvers` returns three values     |
 | `Promise.resolve`                                   | `Promise.resolve`                               |
 | `Promise.reject`                                    | `Promise.reject`                                |
 | `Promise.all`: `Symbol.iterator` as iterator        | `Promise.all`: `pairs` as iterator              |
@@ -116,6 +117,18 @@ Summary up the API different from JavaScript.
 | `await`: as keyword                                 | `await`/`Async.wait` as a function              |
 
 <!-- markdownlint-enable MD013 -->
+
+### Promise.withResolvers
+
+`Promise.withResolvers()` returns a pending Promise, its resolve function and its reject
+function. Only the first call to either function takes effect.
+
+```lua
+local Promise = require('promise')
+local p, resolve, reject = Promise.withResolvers()
+p:thenCall(print, print)
+resolve('ready')
+```
 
 ### async
 

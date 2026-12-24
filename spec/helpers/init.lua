@@ -10,13 +10,7 @@ end
 
 M.setTimeout = promise.loop.setTimeout
 
-function M.deferredPromise()
-    local resolve, reject
-    local p = promise(function(resolve0, reject0)
-        resolve, reject = resolve0, reject0
-    end)
-    return p, resolve, reject
-end
+M.deferredPromise = promise.withResolvers
 
 function M.testFulfilled(it, assert, value, test)
     it('already-fulfilled', function()
