@@ -39,10 +39,10 @@ jobs:
         name: Install Neovim on Ubuntu
         run: |
           cd
-          curl -LO https://github.com/neovim/neovim/releases/download/${{ matrix.version }}/nvim-linux64.tar.gz
-          tar xzf nvim-linux64.tar.gz
-          echo "${PWD}/nvim-linux64/bin" >> $GITHUB_PATH
-          export PATH="${PWD}/nvim-linux64/bin:${PATH}"
+          curl -fsSLO https://github.com/neovim/neovim/releases/download/${{ matrix.version }}/nvim-linux-x86_64.tar.gz
+          tar xzf nvim-linux-x86_64.tar.gz
+          echo "${PWD}/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          export PATH="${PWD}/nvim-linux-x86_64/bin:${PATH}"
           nvim -v
       - if: matrix.target == 'nvim' && matrix.os == 'macos-latest'
         name: Install Neovim on Macos
