@@ -226,33 +226,24 @@ Set `Promise.loop` once, before creating any promises. In standalone Lua, assign
 replacement before reading any loop fields avoids loading `luv`. Neovim loads the default
 loop immediately and uses `vim.schedule` to run callbacks outside libuv's fast events.
 
-The Promise core calls two functions with dot syntax. `nextTick(fn)` must defer callbacks
-and preserve registration order. `nextIdle(fn)` must run after pending ticks so rejection
-handlers have time to attach. This example drives both queues manually for tests:
+Run the [standalone demo](./examples/custom_loop.lua) from the repository root with
+`lua examples/custom_loop.lua`. The [pure Lua loop](./examples/pure_lua_loop.lua) uses
+virtual time and needs no external libraries.
 
 ```lua
+package.path = './lua/?.lua;./examples/?.lua;' .. package.path
 local Promise = require('promise')
-local ticks, idle = {}, {}
-Promise.loop = {
-    nextTick = function(fn) ticks[#ticks + 1] = fn end,
-    nextIdle = function(fn) idle[#idle + 1] = fn end
-}
+local loop = require('pure_lua_loop')
+Promise.loop = loop
 
 Promise.resolve(42):thenCall(print)
 Promise.reject('handled'):catch(print)
-
-while #ticks > 0 or #idle > 0 do
-    local batch
-    if #ticks > 0 then
-        batch, ticks = ticks, {}
-    else
-        batch, idle = idle, {}
-    end
-    for _, fn in ipairs(batch) do
-        fn()
-    end
-end
+loop.run()
 ```
+
+The Promise core calls two functions with dot syntax. `nextTick(fn)` must defer callbacks
+and preserve registration order. `nextIdle(fn)` must run after pending ticks so rejection
+handlers have time to attach.
 
 For an application, connect both functions to the host scheduler. Provide
 `setTimeout(fn, ms)` if callers use timers. To keep the [default loop](./lua/promise-async/loop.lua)
