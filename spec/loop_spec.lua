@@ -14,6 +14,35 @@ local function testAsynchronousFunction(name)
 end
 
 describe('EventLoop for Promise.', function()
+    it('starts each handle once per batch', function()
+        local tick, idle = loop.tick, loop.idle
+        local ticks, idles, count = 0, 0, 0
+        loop.tick = {start = function(_, ...)
+            ticks = ticks + 1
+            return tick:start(...)
+        end}
+        loop.idle = {
+            start = function(_, ...)
+                idles = idles + 1
+                return idle:start(...)
+            end,
+            stop = function() idle:stop() end
+        }
+        for _ = 1, 100 do
+            loop.nextIdle(function()
+                count = count + 1
+                if count == 100 then
+                    done()
+                end
+            end)
+        end
+        local completed = wait()
+        loop.tick, loop.idle = tick, idle
+        assert.True(completed)
+        assert.equal(1, ticks)
+        assert.equal(1, idles)
+    end)
+
     testAsynchronousFunction('setTimeout')
     testAsynchronousFunction('nextTick')
     testAsynchronousFunction('nextIdle')

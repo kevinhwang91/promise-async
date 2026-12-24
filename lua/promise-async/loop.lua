@@ -26,7 +26,6 @@ function EventLoop.setTimeout(callback, ms)
 end
 
 local function runTick()
-    EventLoop.tickStarted = true
     local callbacks = EventLoop.tickCallbacks
     EventLoop.tickCallbacks = {}
     for _, cb in ipairs(callbacks) do
@@ -44,12 +43,12 @@ end
 function EventLoop.nextTick(callback)
     table.insert(EventLoop.tickCallbacks, callback)
     if not EventLoop.tickStarted then
+        EventLoop.tickStarted = true
         EventLoop.tick:start(0, 0, runTick)
     end
 end
 
 local function runIdle()
-    EventLoop.idleStarted = true
     local callbacks = EventLoop.idleCallbacks
     EventLoop.idleCallbacks = {}
     for _, cb in ipairs(callbacks) do
@@ -65,6 +64,7 @@ function EventLoop.nextIdle(callback)
     EventLoop.nextTick(function()
         table.insert(EventLoop.idleCallbacks, callback)
         if not EventLoop.idleStarted then
+            EventLoop.idleStarted = true
             EventLoop.idle:start(runIdle)
         end
     end)
