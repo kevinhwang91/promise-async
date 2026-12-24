@@ -23,13 +23,13 @@ jobs:
           - { os: ubuntu-latest, target: lua, version: lua 5.3 }
           - { os: ubuntu-latest, target: lua, version: lua 5.4 }
           - { os: ubuntu-latest, target: lua, version: lua 5.5 }
-          - { os: ubuntu-latest, target: lua, version: luajit 2.1.0-beta3 }
+          - { os: ubuntu-latest, target: lua, version: luajit 2.1 }
           - { os: macos-latest, target: lua, version: lua 5.1 }
           - { os: macos-latest, target: lua, version: lua 5.2 }
           - { os: macos-latest, target: lua, version: lua 5.3 }
           - { os: macos-latest, target: lua, version: lua 5.4 }
           - { os: macos-latest, target: lua, version: lua 5.5 }
-          - { os: macos-latest, target: lua, version: luajit 2.1.0-beta3 }
+          - { os: macos-latest, target: lua, version: luajit 2.1 }
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:

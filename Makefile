@@ -1,12 +1,12 @@
 SHELL := /bin/bash
 DEPS ?= build
 
-LUA_VERSION ?= luajit 2.1.0-beta3
 NVIM_BIN ?= nvim
-NVIM_LUA_VERSION := $(shell $(NVIM_BIN) -v 2>/dev/null | grep -E '^Lua(JIT)?' | tr A-Z a-z)
+NVIM_LUA_VERSION := $(shell $(NVIM_BIN) -v 2>/dev/null | sed -nE 's/^(Lua(JIT)?) ([0-9]+[.][0-9]+).*/\1 \3/p' | tr A-Z a-z)
 ifdef NVIM_LUA_VERSION
 LUA_VERSION ?= $(NVIM_LUA_VERSION)
 endif
+LUA_VERSION ?= luajit 2.1
 LUA_NUMBER := $(word 2,$(LUA_VERSION))
 
 TARGET_DIR := $(DEPS)/$(LUA_NUMBER)
@@ -20,7 +20,7 @@ LUAROCKS ?= $(TARGET_DIR)/bin/luarocks
 BUSTED ?= $(TARGET_DIR)/bin/busted
 BUSTED_HELPER ?= $(PWD)/spec/fixtures.lua
 
-LUV ?= $(TARGET_DIR)/lib/lua/$(LUA_NUMBER)/luv.so
+LUV ?= $(TARGET_DIR)/lib/lua/$(if $(filter luajit,$(firstword $(LUA_VERSION))),5.1,$(LUA_NUMBER))/luv.so
 
 LUA_LS ?= $(DEPS)/lua-language-server
 LINT_LEVEL ?= Information
@@ -46,7 +46,7 @@ endif
 
 $(HEREROCKS):
 	mkdir -p $(DEPS)
-	curl $(HEREROCKS_URL) -o $@
+	curl -fsSL $(HEREROCKS_URL) -o $@
 
 $(LUAROCKS): $(HEREROCKS)
 	$(HEREROCKS_ENV) python3 $< $(TARGET_DIR) --$(LUA_VERSION) -r latest
@@ -55,8 +55,8 @@ $(BUSTED): $(LUAROCKS)
 	$(HEREROCKS_ACTIVE) && luarocks install busted
 
 $(LUV): $(LUAROCKS)
-	@$(HEREROCKS_ACTIVE) && [[ ! $$(luarocks which luv) ]] && \
-		luarocks install luv || true
+	@$(HEREROCKS_ACTIVE) && (luarocks which luv >/dev/null 2>&1 || \
+		luarocks install luv)
 
 lint:
 	@rm -rf $(LUA_LS)

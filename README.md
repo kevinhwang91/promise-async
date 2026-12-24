@@ -160,6 +160,9 @@ uv.run()
 ### Run tests
 
 `make test`
+Use `make test_lua LUA_VERSION="lua 5.5"` to test Lua 5.5 separately.
+Run `luajit benchmarks/promise.lua 10000` from the repository root to measure long chains,
+batch scheduling and retained memory. The benchmark uses an in-memory callback queue.
 
 ### Improve completion experience
 
