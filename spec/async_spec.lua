@@ -60,6 +60,18 @@ describe('async await module.', function()
     end)
 
     describe('executor inside async.', function()
+        it('reuses the injected environment across calls', function()
+            local function task()
+                return math.abs(-1)
+            end
+            async(task)
+            local env = compat.getfenv(task)
+            for _ = 1, 200 do
+                assert.equal(1, async(task).result)
+                assert.equal(env, compat.getfenv(task))
+            end
+        end)
+
         describe('must be either a function or a callable table,', function()
             it('other values', function()
                 local errorValues = {nil, 0, '0', true}

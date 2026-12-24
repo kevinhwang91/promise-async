@@ -24,13 +24,20 @@ local function hasPacked(o)
     return type(o) == 'table' and o._id == packedId
 end
 
+local injected = {}
+
 local function injectENV(fn)
+    local env = compat.getfenv(fn)
+    if rawget(env, injected) then
+        return
+    end
     compat.setfenv(fn, setmetatable({
+        [injected] = true,
         await = Async.wait,
         pcall = compat.pcall,
         xpcall = compat.xpcall
     }, {
-        __index = compat.getfenv(fn)
+        __index = env
     }))
 end
 
