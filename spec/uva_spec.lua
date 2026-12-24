@@ -1,4 +1,4 @@
-local uva = require('examples.uva')
+local uva = dofile('examples/uva.lua')
 
 describe('Directory operations in the luv example', function()
     for _, size in ipairs({1, 2}) do
