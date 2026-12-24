@@ -128,7 +128,7 @@ enhancement:
 
 `async` in JavaScript return Promise object only with single result, but may carry multiple results
 in Lua. The resolved result of Promise object return by `async` function will be packed into a table
-via `{...}`. However, the result handled by `await` will be unpacked and return multiple values.
+via `{...}`. `await` unpacks the original number of values, including trailing `nil` values.
 
 ```lua
 local async = require('async')

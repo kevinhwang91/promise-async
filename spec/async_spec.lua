@@ -47,6 +47,17 @@ describe('async await module.', function()
             assert.True(wait())
         end)
 
+        it('preserves trailing nils when awaiting multiple results', function()
+            async(function()
+                local values = compat.pack(await(async(function()
+                    return nil, dummy, nil, nil
+                end)))
+                assert.same({[2] = dummy, n = 4}, values)
+                done()
+            end)
+            assert.True(wait())
+        end)
+
         it('async throw error', function()
             async(function()
                 error(dummy)

@@ -11,18 +11,8 @@ local Async = setmetatable({_id = asyncId}, {
     end
 })
 
-local packedId = {}
-
-local Packed = {_id = packedId}
-Packed.__index = Packed
-
-local function wrapPacked(packed)
-    return setmetatable(packed, Packed)
-end
-
-local function hasPacked(o)
-    return type(o) == 'table' and o._id == packedId
-end
+-- Keep the count private so thenCall receives only the returned values.
+local packedCounts = setmetatable({}, {__mode = 'k'})
 
 local injected = {}
 
@@ -62,7 +52,8 @@ function Async.sync(executor)
                 if n == 1 then
                     value = select(1, ...)
                 elseif n > 1 then
-                    value = wrapPacked({...})
+                    value = {...}
+                    packedCounts[value] = n
                 end
                 resolve(value)
                 return
@@ -95,11 +86,12 @@ function Async.wait(p)
     local err, res = coroutine.yield(p)
     if err then
         error(res, 0)
-    elseif hasPacked(res) then
-        return compat.unpack(res)
-    else
-        return res
     end
+    local n = packedCounts[res]
+    if n then
+        return compat.unpack(res, 1, n)
+    end
+    return res
 end
 
 return Async
