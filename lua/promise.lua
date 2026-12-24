@@ -346,24 +346,26 @@ end
 
 function Promise.allSettled(values)
     utils.assertType(values, 'table')
-    return Promise:new(function(resolve, reject)
+    return Promise:new(function(resolve)
         local res = {}
-        local cnt = 0
-        local _ = reject
+        local remaining = 0
+        local function store(key, result)
+            res[key] = result
+            remaining = remaining - 1
+            if remaining == 0 then
+                resolve(res)
+            end
+        end
+
         for k, v in pairs(values) do
-            cnt = cnt + 1
+            remaining = remaining + 1
             Promise.resolve(v):thenCall(function(value)
-                res[k] = {status = 'fulfilled', value = value}
+                store(k, {status = 'fulfilled', value = value})
             end, function(reason)
-                res[k] = {status = 'rejected', reason = reason}
-            end):finally(function()
-                cnt = cnt - 1
-                if cnt == 0 then
-                    resolve(res)
-                end
+                store(k, {status = 'rejected', reason = reason})
             end)
         end
-        if cnt == 0 then
+        if remaining == 0 then
             resolve(res)
         end
     end)
@@ -372,24 +374,20 @@ end
 function Promise.any(values)
     utils.assertType(values, 'table')
     return Promise:new(function(resolve, reject)
-        local cnt = 0
-        local function rejectAggregateError()
-            if cnt == 0 then
+        local remaining = 1
+        local function onRejected()
+            remaining = remaining - 1
+            if remaining == 0 then
                 reject('AggregateError: All promises were rejected')
             end
         end
 
         for _, p in pairs(values) do
-            cnt = cnt + 1
-            Promise.resolve(p):thenCall(function(value)
-                resolve(value)
-            end, function()
-            end):finally(function()
-                cnt = cnt - 1
-                rejectAggregateError()
-            end)
+            remaining = remaining + 1
+            Promise.resolve(p):thenCall(resolve, onRejected)
         end
-        rejectAggregateError()
+        -- Remove the initial count, rejecting immediately for empty input.
+        onRejected()
     end)
 end
 
