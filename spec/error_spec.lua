@@ -4,6 +4,11 @@ local basics = require('spec.helpers.basics')
 describe('Error for Promise and Async.', function()
     describe('Basic operations about error,', function()
         local msg = 'message test'
+        it('formats string and numeric keys', function()
+            assert.equal('{ ["code"] = 42 }', tostring(e:new({code = 42})))
+            assert.equal('{ [1] = 42 }', tostring(e:new({42})))
+        end)
+
         it('create a error', function()
             local err = e:new(msg)
             assert.equal(msg, tostring(err))

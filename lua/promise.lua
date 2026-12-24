@@ -65,6 +65,15 @@ end
 
 local function noop() end
 
+-- Lua 5.5 replaces nil error objects after the xpcall handler returns.
+local nilError = {}
+local function preserveError(reason)
+    if reason == nil then
+        return nilError
+    end
+    return reason
+end
+
 ---@param o any
 ---@param typ? string
 ---@return boolean
@@ -124,7 +133,7 @@ local function handleQueue(promise)
                             :buildStack(3, shortSrc, true)
                         return tostring(newPromise.err)
                     end
-                    return errmsg
+                    return preserveError(errmsg)
                 end)
                 if ok then
                     resolvePromise(newPromise, res)
@@ -182,7 +191,7 @@ local function wrapExecutor(promise, executor, self)
                 :buildStack(3, shortSrc, true)
             return tostring(promise.err)
         end
-        return errmsg
+        return preserveError(errmsg)
     end)
     if not ok and not called then
         reject(res)
@@ -209,6 +218,9 @@ end
 ---@param promise Promise
 ---@param reason any
 rejectPromise = function(promise, reason)
+    if rawequal(reason, nilError) then
+        reason = nil
+    end
     handleRejection(promise)
     transition(promise, reason, REJECTED)
 end
@@ -225,7 +237,11 @@ resolvePromise = function(promise, value)
 
     local ok, thenCall, instance = true, nil, false
     if type(value) == 'table' then
-        ok, thenCall, instance = pcall(inspectValue, value, promise)
+        if _VERSION == 'Lua 5.5' then
+            ok, thenCall, instance = xpcall(inspectValue, preserveError, value, promise)
+        else
+            ok, thenCall, instance = pcall(inspectValue, value, promise)
+        end
         if instance then
             return value
         end

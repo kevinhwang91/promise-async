@@ -21,7 +21,8 @@ local function dump(o, limit)
     if limit > 0 then
         local fmt = '%s [%s] = %s,'
         local s = '{'
-        for k, v in pairs(o) do
+        for key, v in pairs(o) do
+            local k = key
             if type(k) ~= 'number' then
                 k = '"' .. k .. '"'
             end

@@ -35,7 +35,7 @@ The goal of promise-async is to port [Promise][promise] & [Async][async] from Ja
 
 - API is similar to JavaScript's
 - Customize EventLoop in any platforms
-- Support Lua 5.1-5.4 and LuaJIT with an EventLoop module
+- Support Lua 5.1-5.5 and LuaJIT with an EventLoop module
 - Support Neovim platform
 
 ## Demonstration
