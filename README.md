@@ -222,7 +222,42 @@ Following [typings/README.md](./typings/README.md)
 
 ### Customize EventLoop
 
-TODO, refer to [loop.lua](./lua/promise-async/loop.lua)
+Set `Promise.loop` once, before creating any promises. In standalone Lua, assigning a
+replacement before reading any loop fields avoids loading `luv`. Neovim loads the default
+loop immediately and uses `vim.schedule` to run callbacks outside libuv's fast events.
+
+The Promise core calls two functions with dot syntax. `nextTick(fn)` must defer callbacks
+and preserve registration order. `nextIdle(fn)` must run after pending ticks so rejection
+handlers have time to attach. This example drives both queues manually for tests:
+
+```lua
+local Promise = require('promise')
+local ticks, idle = {}, {}
+Promise.loop = {
+    nextTick = function(fn) ticks[#ticks + 1] = fn end,
+    nextIdle = function(fn) idle[#idle + 1] = fn end
+}
+
+Promise.resolve(42):thenCall(print)
+Promise.reject('handled'):catch(print)
+
+while #ticks > 0 or #idle > 0 do
+    local batch
+    if #ticks > 0 then
+        batch, ticks = ticks, {}
+    else
+        batch, idle = idle, {}
+    end
+    for _, fn in ipairs(batch) do
+        fn()
+    end
+end
+```
+
+For an application, connect both functions to the host scheduler. Provide
+`setTimeout(fn, ms)` if callers use timers. To keep the [default loop](./lua/promise-async/loop.lua)
+and customize callback dispatch only, override `Promise.loop.callWrapper`. Save the original
+function first and delegate to it to preserve Neovim scheduling.
 
 ## Credit
 
