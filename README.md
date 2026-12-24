@@ -107,6 +107,7 @@ Summary up the API different from JavaScript.
 | `Promise.catch`                                     | `Promise:catch`                                 |
 | `Promise.finally`                                   | `Promise:finally`                               |
 | `Promise.withResolvers`                             | `Promise.withResolvers` returns three values     |
+| `Promise.try`                                       | `Promise.try`                                   |
 | `Promise.resolve`                                   | `Promise.resolve`                               |
 | `Promise.reject`                                    | `Promise.reject`                                |
 | `Promise.all`: `Symbol.iterator` as iterator        | `Promise.all`: `pairs` as iterator              |
@@ -128,6 +129,18 @@ local Promise = require('promise')
 local p, resolve, reject = Promise.withResolvers()
 p:thenCall(print, print)
 resolve('ready')
+```
+
+### Promise.try
+
+`Promise.try(fn, ...)` calls `fn` immediately with all arguments and returns a new Promise.
+It resolves with the first return value, adopts a returned Promise or thenable, and rejects
+if the call throws. Pass the function itself so the call happens inside `Promise.try`.
+
+```lua
+local Promise = require('promise')
+Promise.try(math.max, 1, 2, 3):thenCall(print) -- prints 3
+Promise.try(function() error('failed') end):catch(print)
 ```
 
 ### async

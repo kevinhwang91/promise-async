@@ -37,6 +37,12 @@ function Promise:finally(onFinally) end
 ---@return fun(reason?: any) reject
 function Promise.withResolvers() end
 
+---Calls fn immediately and resolves its first result or rejects on error.
+---@param fn function|table A function or callable table.
+---@param ... any Arguments passed to fn.
+---@return Promise promise
+function Promise.try(fn, ...) end
+
 ---Creates a new resolved promise for the provided value.
 ---@param value? any A value, or the promise passed as value
 ---@return Promise promise A resolved promise.

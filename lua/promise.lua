@@ -1,3 +1,4 @@
+local compat = require('promise-async.compat')
 local utils = require('promise-async.utils')
 local promiseId = {'promise-async'}
 local errFactory = require('promise-async.error')
@@ -318,6 +319,14 @@ function Promise.withResolvers()
         resolve, reject = onResolve, onReject
     end)
     return p, resolve, reject
+end
+
+function Promise.try(fn, ...)
+    local args = compat.pack(...)
+    return Promise:new(function(resolve)
+        local result = fn(compat.unpack(args, 1, args.n))
+        resolve(result)
+    end)
 end
 
 function Promise.resolve(value)
